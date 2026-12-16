@@ -1,0 +1,192 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SQWID AI Voice</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#05090d;color:white;
+ font-family:Arial,sans-serif;
+ height:100vh;overflow:hidden;
+}
+header{
+ padding:22px;display:flex;
+ justify-content:space-between;
+ align-items:center;
+ border-bottom:1px solid #16343a;
+}
+.logo{font-size:23px;font-weight:bold;letter-spacing:3px}
+.logo span{color:#00e5ee}
+.status{color:#00e5ee;font-size:12px}
+main{
+ height:calc(100vh - 150px);
+ display:flex;flex-direction:column;
+ align-items:center;justify-content:center;
+ padding:20px;
+}
+.orb{
+ width:190px;height:190px;border-radius:50%;
+ background:radial-gradient(circle at 35% 30%,#65ffff,#008b9b 35%,#04171c 75%);
+ box-shadow:0 0 35px #00d9e966,0 0 100px #00d9e933;
+ animation:float 3s ease-in-out infinite;
+ position:relative;
+}
+.orb:after{
+ content:"";position:absolute;inset:-12px;
+ border:1px solid #00e5ee55;border-radius:50%;
+ animation:pulse 2s infinite;
+}
+@keyframes float{
+ 50%{transform:translateY(-12px)}
+}
+@keyframes pulse{
+ 50%{transform:scale(1.13);opacity:.2}
+}
+.listening .orb{
+ box-shadow:0 0 60px #00ffff,0 0 130px #00d9e9;
+}
+h2{margin-top:40px;letter-spacing:3px}
+#reply{
+ color:#a5c5ca;text-align:center;
+ max-width:320px;line-height:1.6;
+ min-height:50px;
+}
+.controls{
+ position:fixed;bottom:0;width:100%;
+ padding:15px 20px 25px;
+ background:#081116;border-top:1px solid #16343a;
+ display:flex;gap:10px;
+}
+input{
+ flex:1;min-width:0;background:#101e24;
+ border:1px solid #24515a;border-radius:14px;
+ padding:14px;color:white;outline:none;
+}
+button{
+ background:#00cbd5;color:#001114;
+ border:0;border-radius:14px;
+ padding:12px 18px;font-weight:bold;
+}
+.small{
+ margin-top:20px;background:#10252b;
+ color:#00e5ee;border:1px solid #00aeb8;
+}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">SQWID<span> AI</span></div>
+ <div class="status" id="status">● ONLINE</div>
+</header>
+
+<main id="main">
+ <div class="orb"></div>
+ <h2>SQWID VOICE</h2>
+ <div id="reply">Привет! Я готов к общению.</div>
+ <button class="small" onclick="listen()">🎙 ГОВОРИТЬ</button>
+</main>
+
+<div class="controls">
+ <input id="message" placeholder="Напиши сообщение...">
+ <button onclick="send()">➤</button>
+</div>
+
+<script>
+const synth=window.speechSynthesis;
+let recognition;
+let voices=[];
+
+function loadVoices(){
+ voices=synth.getVoices();
+}
+loadVoices();
+synth.onvoiceschanged=loadVoices;
+
+function speak(text){
+ synth.cancel();
+ const u=new SpeechSynthesisUtterance(text);
+ u.lang="ru-RU";
+ u.rate=0.95;
+ u.pitch=0.85;
+ u.volume=1;
+
+ const russian=voices.find(v=>v.lang.toLowerCase().startsWith("ru"));
+ if(russian)u.voice=russian;
+
+ synth.speak(u);
+}
+
+function answer(text){
+ document.getElementById("reply").textContent=text;
+ speak(text);
+}
+
+function send(){
+ const input=document.getElementById("message");
+ const text=input.value.trim();
+ if(!text)return;
+ input.value="";
+ process(text);
+}
+
+function process(text){
+ const t=text.toLowerCase();
+ let response;
+
+ if(t.includes("привет"))
+ response="Привет! Я SQWID. Рад начать с тобой разговор.";
+ else if(t.includes("как дела"))
+ response="Всё отлично! Мои системы работают нормально.";
+ else if(t.includes("кто ты"))
+ response="Я SQWID, твой персональный голосовой ассистент.";
+ else if(t.includes("время"))
+ response="Сейчас "+new Date().toLocaleTimeString("ru-RU");
+ else if(t.includes("пока"))
+ response="До встречи! Буду ждать следующего разговора.";
+ else
+ response="Я услышал тебя: "+text+". Пока мои интеллектуальные функции находятся в разработке.";
+
+ answer(response);
+}
+
+function listen(){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){
+ answer("Распознавание речи не поддерживается этим браузером.");
+ return;
+ }
+
+ recognition=new SR();
+ recognition.lang="ru-RU";
+ recognition.interimResults=false;
+
+ document.getElementById("status").textContent="● СЛУШАЮ";
+ document.getElementById("main").classList.add("listening");
+
+ recognition.onresult=e=>{
+ const text=e.results[0][0].transcript;
+ document.getElementById("message").value=text;
+ process(text);
+ };
+
+ recognition.onerror=()=>{
+ document.getElementById("status").textContent="● ONLINE";
+ };
+
+ recognition.onend=()=>{
+ document.getElementById("status").textContent="● ONLINE";
+ document.getElementById("main").classList.remove("listening");
+ };
+
+ recognition.start();
+}
+
+document.getElementById("message").addEventListener("keydown",e=>{
+ if(e.key==="Enter")send();
+});
+</script>
+</body>
+</html>
